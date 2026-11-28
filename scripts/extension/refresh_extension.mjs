@@ -282,6 +282,19 @@ function* fichiersTranscription(explicites) {
 const cle = (domaine, query) => `${domaine ?? ""}\u0000${query}`;
 const ranger = (res, r) => res.set(cle(r.shopDomain, r.query), r);
 
+// Texte d'un bloc tool_result. Un résultat trop volumineux n'est pas recopié dans la transcription : Claude Code
+// l'enregistre dans « <session>/tool-results/ » et n'y laisse que le chemin. Seuls les fichiers de la session de CETTE
+// transcription, produits par un des deux outils de lecture Shopify, sont suivis.
+export function texteResultat(b, transcription) {
+  const texte = typeof b.content === "string" ? b.content : Array.isArray(b.content) ? b.content.map((x) => x?.text ?? "").join("") : "";
+  const m = /^Error: result \([\d,]+ characters\) exceeds maximum allowed tokens\. Output has been saved to (.+?\.txt)\.\s/.exec(texte);
+  if (!m) return texte;
+  const dossier = path.resolve(transcription.replace(/\.jsonl$/, ""), "tool-results");
+  const fichier = path.resolve(m[1]);
+  if (path.dirname(fichier) !== dossier || !/^mcp-.+-(run-analytics-query|graphql_query)-[\w-]+\.txt$/.test(path.basename(fichier))) return texte;
+  try { return fs.readFileSync(fichier, "utf8"); } catch { return texte; }
+}
+
 function lireJsonl(fichier, res) {
   let lignes;
   try { lignes = fs.readFileSync(fichier, "utf8").split("\n"); } catch { return; }
@@ -292,7 +305,7 @@ function lireJsonl(fichier, res) {
     if (!Array.isArray(c)) continue;
     for (const b of c) {
       if (b?.type !== "tool_result") continue;
-      const texte = typeof b.content === "string" ? b.content : Array.isArray(b.content) ? b.content.map((x) => x?.text ?? "").join("") : "";
+      const texte = texteResultat(b, fichier);
       if (!texte.startsWith('{"query"')) continue;
       let j; try { j = JSON.parse(texte); } catch { continue; }
       if (typeof j.query === "string" && Array.isArray(j.rows) && Array.isArray(j.columns)) ranger(res, j);
@@ -325,13 +338,13 @@ function lireJsonlOrdres(fichier, res) {
   let lignes;
   try { lignes = fs.readFileSync(fichier, "utf8").split("\n"); } catch { return; }
   for (const l of lignes) {
-    if (!l.includes('"tool_result"') || !l.includes("customAttributes")) continue;
+    if (!l.includes('"tool_result"') || !(l.includes("customAttributes") || l.includes("exceeds maximum allowed tokens"))) continue;
     let o; try { o = JSON.parse(l); } catch { continue; }
     const c = o?.message?.content;
     if (!Array.isArray(c)) continue;
     for (const b of c) {
       if (b?.type !== "tool_result") continue;
-      const texte = typeof b.content === "string" ? b.content : Array.isArray(b.content) ? b.content.map((x) => x?.text ?? "").join("") : "";
+      const texte = texteResultat(b, fichier);
       if (!texte.startsWith('{"data"')) continue;
       let j; try { j = JSON.parse(texte); } catch { continue; }
       rangerOrdres(res, j);
