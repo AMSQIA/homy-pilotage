@@ -3651,13 +3651,31 @@ const repCategorieDe = (p) => PRODUCT_TO_CATEGORY[p] || AUTRES_PRODUITS;
 const repNomPropre = (n) => String(n).replace(/''/g, "'");
 
 function RepMulti({ label, tous, nChoisis, options, choisis, onToggle, onTous, libelle, attr }) {
+  // La liste s'affiche au-dessus de la page (portail, position fixe) : la carte qui l'entoure masque ce qui déborde.
   const [ouvert, setOuvert] = useState(false);
+  const [pos, setPos] = useState(null);
   const ref = useRef(null);
+  const panneau = useRef(null);
+  const placer = () => {
+    const b = ref.current && ref.current.getBoundingClientRect();
+    if (!b) return;
+    const largeur = Math.min(300, window.innerWidth - 16);
+    const left = Math.max(8, Math.min(b.left, window.innerWidth - largeur - 8));
+    const dessous = window.innerHeight - b.bottom - 12;
+    const hauteur = Math.min(320, Math.max(dessous, b.top - 12));
+    const versLeHaut = dessous < 200 && b.top > dessous;
+    setPos({ left, largeur, hauteur, top: versLeHaut ? null : b.bottom + 6, bottom: versLeHaut ? window.innerHeight - b.top + 6 : null });
+  };
   useEffect(() => {
     if (!ouvert) return undefined;
-    const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setOuvert(false); };
+    placer();
+    const f = (e) => { if (ref.current && !ref.current.contains(e.target) && panneau.current && !panneau.current.contains(e.target)) setOuvert(false); };
+    const k = (e) => { if (e.key === "Escape") setOuvert(false); };
     document.addEventListener("pointerdown", f);
-    return () => document.removeEventListener("pointerdown", f);
+    document.addEventListener("keydown", k);
+    window.addEventListener("scroll", placer, true);
+    window.addEventListener("resize", placer);
+    return () => { document.removeEventListener("pointerdown", f); document.removeEventListener("keydown", k); window.removeEventListener("scroll", placer, true); window.removeEventListener("resize", placer); };
   }, [ouvert]);
   const n = choisis.size;
   const resume = n === 0 ? tous : n === 1 ? libelle([...choisis][0]) : nChoisis.replace("{n}", n);
@@ -3668,8 +3686,9 @@ function RepMulti({ label, tous, nChoisis, options, choisis, onToggle, onTous, l
         <span style={{ color: FAINT, fontWeight: 500 }}>{label}</span><span className="truncate">{resume}</span>
         <ChevronDown size={12} className="shrink-0" style={{ color: FAINT }} aria-hidden="true" />
       </button>
-      {ouvert && (
-        <div className="absolute left-0 z-30 mt-1.5 rounded-xl p-1.5" style={{ minWidth: 220, maxWidth: "min(300px, calc(100vw - 32px))", maxHeight: 320, overflowY: "auto", background: "#16140F", border: `1px solid ${PANEL_BORDER}`, boxShadow: "0 12px 32px rgba(0,0,0,.45)" }}>
+      {ouvert && pos && createPortal(
+        <div ref={panneau} data-rep-exp-liste={attr} role="listbox" aria-multiselectable="true" className="rounded-xl p-1.5"
+          style={{ position: "fixed", zIndex: 1000, left: pos.left, top: pos.top ?? undefined, bottom: pos.bottom ?? undefined, width: pos.largeur, maxHeight: pos.hauteur, overflowY: "auto", background: "#16140F", border: `1px solid ${PANEL_BORDER}`, boxShadow: "0 12px 32px rgba(0,0,0,.55)" }}>
           <button type="button" onClick={onTous} className="w-full text-left text-[12px] px-2 py-1.5 rounded-lg" style={{ color: n === 0 ? ORANGE_SOFT : MUTED, fontWeight: n === 0 ? 600 : 400 }}>{tous}</button>
           {options.map((o) => {
             const on = choisis.has(o);
@@ -3680,7 +3699,8 @@ function RepMulti({ label, tous, nChoisis, options, choisis, onToggle, onTous, l
               </label>
             );
           })}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

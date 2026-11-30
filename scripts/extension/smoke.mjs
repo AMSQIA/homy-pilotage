@@ -1230,7 +1230,11 @@ function expAttendu(X, { pays = [], marques = [], mps = [], du = 1, au = 12 } = 
 const lireExport = (page) => page.evaluate(() => { const e = document.querySelector('[data-rep="export"]'); return e ? { n: Number(e.dataset.lignes), ca: Number(e.dataset.ca), qte: Number(e.dataset.qte), texte: e.innerText } : null; });
 async function expCocher(page, attr, valeur) {
   await page.click(`[data-rep-exp="${attr}"] > button`);
-  await page.locator(`[data-rep-exp="${attr}"] label`).filter({ hasText: valeur }).first().locator("input").check();
+  const liste = page.locator(`[data-rep-exp-liste="${attr}"]`);
+  await liste.waitFor({ state: "visible", timeout: 5000 });
+  const vue = await liste.evaluate((el) => { const r = el.getBoundingClientRect(); return { h: r.height, plein: el.scrollHeight, bas: r.bottom, haut: r.top, vh: window.innerHeight }; });
+  verifier(vue.h >= Math.min(vue.plein, 150) && vue.haut >= 0 && vue.bas <= vue.vh, `Export : liste ${attr} coupée (${Math.round(vue.h)} px affichés sur ${vue.plein})`);
+  await liste.locator("label").filter({ hasText: valeur }).first().locator("input").check();
   await page.mouse.click(5, 5);
   await page.waitForTimeout(300);
 }
