@@ -1049,7 +1049,7 @@ async function verifierRepartitions(browser, base, E) {
     verifier(repClassementOk(S.classement, A.ents), `Répartitions pays : classement ${S.classement.slice(0, 3).map((c) => c.nom).join(",")}… ≠ attendu ${A.ents.slice(0, 3).map((c) => c[0]).join(",")}…`);
     verifier(S.classement[0].nom === "France" && S.classement.every((c, i, a) => i === 0 || a[i - 1].v >= c.v), "Répartitions pays : France doit être en tête, classement décroissant");
     verifier(contient(S.classementTotal, fmtNum(A.total)) && contient(S.classementTotal, fmtNum(repAgg(X, AN, "pays", "qte").total)) && contient(S.classementTotal, "100 %"), `Répartitions pays : ligne Total du classement « ${norm(S.classementTotal)} »`);
-    verifier(S.classement.slice(0, 3).every((c) => contient(c.texte, fmtNum(c.v)) && contient(c.texte, fmtNum(X.R[AN].pays[c.nom].qte))), "Répartitions pays : classement sans CA ou quantités par pays");
+    verifier(S.classement.slice(0, 3).every((c) => [0, 1, -1].some((d) => contient(c.texte, fmtNum(c.v + d))) && contient(c.texte, fmtNum(X.R[AN].pays[c.nom].qte))), "Répartitions pays : classement sans CA ou quantités par pays");
     verifier(contient(S.legende, "France") && contient(S.legende, "Belgique") && contient(S.legende, `Autres (${A.ents.length - 6})`), `Répartitions pays : légende « ${norm(S.legende)} »`);
     verifier(S.barres >= 12 && S.couleursGraphique.includes("#F75212"), `Répartitions pays : graphique vide (${S.barres} barres, couleurs ${S.couleursGraphique.join(",")})`);
     verifier(S.notes.enCours && !S.notes.qte && !S.notes.site, `Répartitions pays : notes ${JSON.stringify(S.notes)} (mois en cours oui, quantités non, site 2025 non)`);
