@@ -295,7 +295,7 @@ export function infoMois(dmax) {
  *  marqueDe(produit) / categorieDe(produit) : rattachement catalogue (produit inconnu → AUTRES_PRODUITS).
  * Renvoie { lignes: [{ pays, marque, categorie, mp, produit, mois, ca, qte }] triées, ca, qte }.
  */
-export function filtrerExport(lignes, { pays = null, marques = null, mps = null, du = 1, au = 12 } = {}, marqueDe = () => AUTRES_PRODUITS, categorieDe = () => AUTRES_PRODUITS) {
+export function filtrerExport(lignes, { pays = null, marques = null, mps = null, produits = null, du = 1, au = 12 } = {}, marqueDe = () => AUTRES_PRODUITS, categorieDe = () => AUTRES_PRODUITS) {
   const actif = (s) => s && s.size > 0;
   const par = new Map();
   let ca = 0, qte = 0;
@@ -303,6 +303,7 @@ export function filtrerExport(lignes, { pays = null, marques = null, mps = null,
     if (mo < du || mo > au) continue;
     if (actif(pays) && !pays.has(p)) continue;
     if (actif(mps) && !mps.has(m)) continue;
+    if (actif(produits) && !produits.has(produit)) continue;
     const marque = marqueDe(produit) || AUTRES_PRODUITS;
     if (actif(marques) && !marques.has(marque)) continue;
     const k = `${p}\u0000${m}\u0000${produit}\u0000${mo}`;

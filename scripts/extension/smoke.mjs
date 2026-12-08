@@ -1241,25 +1241,31 @@ async function expCocher(page, attr, valeur) {
 }
 // Data › Extraction : filtres marque / catégorie, « Tout sélectionner » des produits affichés, pastilles de la sélection
 async function verifierData(browser, base) {
+  // Data › Extraction : filtre Marques → liste de produits, « Tout sélectionner » des produits affichés, export limité aux produits choisis
   for (const [largeur, hauteur, nom] of [[1280, 1000, "bureau"], [390, 844, "mobile"]]) {
     const { ctx, page, erreurs } = await ouvrir(browser, { largeur, hauteur });
     await ouvrirDashboard(page, base, { tab: "data" });
     const bloc = page.locator('[data-data="selection"]');
     await bloc.waitFor({ state: "visible", timeout: 15000 });
-    const total = await bloc.locator("button[aria-pressed]").filter({ has: page.locator("span.block") }).count();
+    const produitsListe = () => bloc.locator("button[aria-pressed]").filter({ has: page.locator("span.block") });
+    const total = await produitsListe().count();
     verifier(total > 50, `Data (${nom}) : liste de produits trop courte (${total})`);
-    await bloc.getByRole("button", { name: "Thomson", exact: true }).click(); await page.waitForTimeout(200);
-    const thomson = await bloc.locator("button[aria-pressed]").filter({ has: page.locator("span.block") }).count();
-    verifier(thomson > 0 && thomson < total, `Data (${nom}) : le filtre marque ne réduit pas la liste (${thomson}/${total})`);
+    const avant = await lireExport(page);
+    await expCocher(page, "marques", "Thomson");
+    const thomson = await produitsListe().count();
+    verifier(thomson > 0 && thomson < total, `Data (${nom}) : le filtre Marques ne réduit pas la liste de produits (${thomson}/${total})`);
     await page.click('[data-data="tout"]'); await page.waitForTimeout(200);
     const choisis = await bloc.locator('button[aria-pressed="true"]').filter({ has: page.locator("span.block") }).count();
-    verifier(choisis === thomson && contient(await bloc.innerText(), `${thomson} produits`), `Data (${nom}) : « Tout sélectionner » coche ${choisis} produits sur ${thomson}`);
+    verifier(choisis === thomson && contient(await page.locator('[data-data="compte"]').innerText(), String(thomson)), `Data (${nom}) : « Tout sélectionner » coche ${choisis} produits sur ${thomson}`);
     verifier(await page.locator('[data-data="choisis"]').isVisible(), `Data (${nom}) : sélection non affichée en pastilles`);
+    verifier(await page.locator('[data-data="bouton-historique"]').isEnabled(), `Data (${nom}) : rapport historique non disponible avec des produits choisis`);
+    const apres = await lireExport(page);
+    verifier(apres.n > 0 && apres.ca < avant.ca, `Data (${nom}) : l'export ne suit pas les produits choisis (${apres.ca} ≥ ${avant.ca})`);
     const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     verifier(debord <= 1, `Data (${nom}) : la page déborde de ${debord}px`);
-    if (shotsDir) await bloc.screenshot({ path: path.join(shotsDir, `data-${nom}.png`) });
+    if (shotsDir) await page.locator('[data-rep="export"]').screenshot({ path: path.join(shotsDir, `data-${nom}.png`) });
     await page.click('[data-data="tout"]'); await page.waitForTimeout(200);
-    verifier(!(await page.locator('[data-data="choisis"]').isVisible()), `Data (${nom}) : « Tout désélectionner » ne vide pas la sélection`);
+    verifier(!(await page.locator('[data-data="choisis"]').isVisible()) && !(await page.locator('[data-data="bouton-historique"]').isEnabled()), `Data (${nom}) : « Tout désélectionner » ne vide pas la sélection`);
     verifier(erreurs.length === 0, `erreurs JavaScript (Data ${nom}) : ${erreurs.slice(0, 3).join(" | ")}`);
     await ctx.close();
   }
@@ -1270,7 +1276,8 @@ async function verifierExport(browser, base, X) {
   // ExcelJS vient d'un CDN : servi ici depuis node_modules s'il y est, sinon le téléchargement n'est pas testé
   const exceljsLocal = [path.join(RACINE, "node_modules/exceljs/dist/exceljs.min.js"), "/tmp/xl/node_modules/exceljs/dist/exceljs.min.js"].find((f) => fs.existsSync(f));
   if (exceljsLocal) await page.route("**/exceljs.min.js", (r) => r.fulfill({ path: exceljsLocal, contentType: "text/javascript" }));
-  await ouvrirRep(page, base);
+  await ouvrirDashboard(page, base, { tab: "data" });
+  await page.waitForSelector('[data-rep="export"]', { timeout: 15000 });
   let S = await lireExport(page);
   const tous = expAttendu(X);
   verifier(S && S.n === tous.n && proche(S.ca, tous.ca, 0.05) && S.qte === tous.qte, `Export : sans filtre ${S && S.n} lignes / ${S && S.ca} € / ${S && S.qte} u ≠ ${tous.n} / ${tous.ca.toFixed(2)} / ${tous.qte}`);
