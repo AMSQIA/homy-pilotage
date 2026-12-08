@@ -1212,6 +1212,7 @@ async function verifierRepartitions(browser, base, E) {
   }
   await verifierProduitsPays(browser, base, E, X);
   await verifierExport(browser, base, X);
+  await verifierData(browser, base);
 }
 // ---- Répartitions : export détaillé (25 novembre 2026) — filtres cumulables pays × marque × canal × période, Excel de la sélection ----
 function expAttendu(X, { pays = [], marques = [], mps = [], du = 1, au = 12 } = {}) {
@@ -1237,6 +1238,31 @@ async function expCocher(page, attr, valeur) {
   await liste.locator("label").filter({ hasText: valeur }).first().locator("input").check();
   await page.mouse.click(5, 5);
   await page.waitForTimeout(300);
+}
+// Data › Extraction : filtres marque / catégorie, « Tout sélectionner » des produits affichés, pastilles de la sélection
+async function verifierData(browser, base) {
+  for (const [largeur, hauteur, nom] of [[1280, 1000, "bureau"], [390, 844, "mobile"]]) {
+    const { ctx, page, erreurs } = await ouvrir(browser, { largeur, hauteur });
+    await ouvrirDashboard(page, base, { tab: "data" });
+    const bloc = page.locator('[data-data="selection"]');
+    await bloc.waitFor({ state: "visible", timeout: 15000 });
+    const total = await bloc.locator("button[aria-pressed]").filter({ has: page.locator("span.block") }).count();
+    verifier(total > 50, `Data (${nom}) : liste de produits trop courte (${total})`);
+    await bloc.getByRole("button", { name: "Thomson", exact: true }).click(); await page.waitForTimeout(200);
+    const thomson = await bloc.locator("button[aria-pressed]").filter({ has: page.locator("span.block") }).count();
+    verifier(thomson > 0 && thomson < total, `Data (${nom}) : le filtre marque ne réduit pas la liste (${thomson}/${total})`);
+    await page.click('[data-data="tout"]'); await page.waitForTimeout(200);
+    const choisis = await bloc.locator('button[aria-pressed="true"]').filter({ has: page.locator("span.block") }).count();
+    verifier(choisis === thomson && contient(await bloc.innerText(), `${thomson} produits`), `Data (${nom}) : « Tout sélectionner » coche ${choisis} produits sur ${thomson}`);
+    verifier(await page.locator('[data-data="choisis"]').isVisible(), `Data (${nom}) : sélection non affichée en pastilles`);
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    verifier(debord <= 1, `Data (${nom}) : la page déborde de ${debord}px`);
+    if (shotsDir) await bloc.screenshot({ path: path.join(shotsDir, `data-${nom}.png`) });
+    await page.click('[data-data="tout"]'); await page.waitForTimeout(200);
+    verifier(!(await page.locator('[data-data="choisis"]').isVisible()), `Data (${nom}) : « Tout désélectionner » ne vide pas la sélection`);
+    verifier(erreurs.length === 0, `erreurs JavaScript (Data ${nom}) : ${erreurs.slice(0, 3).join(" | ")}`);
+    await ctx.close();
+  }
 }
 async function verifierExport(browser, base, X) {
   const pw = chargerPlaywright();
@@ -1480,6 +1506,11 @@ async function main() {
       await verifierRepartitions(browser, base, E);
       if (echecs.length) { for (const e of echecs) console.log(`ÉCHEC · ${e}`); return 2; }
       console.log("SMOKE_REPARTITIONS_OK"); return 0;
+    }
+    if (process.argv.includes("--data")) { // mise au point : seul l'onglet Data
+      await verifierData(browser, base);
+      if (echecs.length) { for (const e of echecs) console.log(`ÉCHEC · ${e}`); return 2; }
+      console.log("SMOKE_DATA_OK"); return 0;
     }
     if (process.argv.includes("--navigation")) { // mise au point : seule la navigation mobile (barres figées, filtres, sous-onglets)
       await verifierNavigation(browser, base);
