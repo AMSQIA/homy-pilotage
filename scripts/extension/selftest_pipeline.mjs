@@ -9,7 +9,7 @@ import path from "node:path";
 import { validerExtension } from "../../extension.js";
 import {
   BOUTIQUES, REQ, GQL, TECHNOMAT, Echec, lireApp, planifier, fenetre, collecter, construireBoutique, fusionner, serialiser, normaliserSku, marketplaceDe,
-  minuitParis, minuitParisUtc, estTechnomat, prefixeNumero, numeroOrigine, collecterNumeros, messageSansNumero,
+  minuitParis, minuitParisUtc, shopifyqlDemandee, resultatGraphql, estTechnomat, prefixeNumero, numeroOrigine, collecterNumeros, messageSansNumero,
 } from "./refresh_extension.mjs";
 
 const r2 = (x) => Math.round(x * 100) / 100;
@@ -156,6 +156,39 @@ export async function testerPipeline(ok) {
     ok(autreBoutique instanceof Echec, "pipeline : résultats de l'autre boutique acceptés pour le site");
     const sansDomaine = lance(() => collecter(planS1, { transcript: [] }, "site", [ecrire("site_sans.json", [{ ...ventesS, shopDomain: undefined }, { ...ctrlS, shopDomain: undefined }])]));
     ok(sansDomaine instanceof Echec, "pipeline : résultat du site sans boutique indiquée accepté");
+    // marketplaces lues par graphql_query (shopifyqlQuery) : appel et résultat appariés dans la transcription
+    const qs = planM1.queries;
+    ok(qs.every((q) => q.graphql === GQL.shopifyql(q.query) && shopifyqlDemandee(q.graphql) === q.query) && planS1.queries.every((q) => q.graphql === undefined),
+      "pipeline : le plan des marketplaces donne le texte graphql_query de chaque requête");
+    ok(shopifyqlDemandee(GQL.shopifyql(qs[0].query).replace("shop{ myshopifyDomain } ", "")) === null, "pipeline : un texte GraphQL modifié n'est pas lu");
+    const reponse = (r, domaine = DM, parseErrors = []) => ({ data: { shop: { myshopifyDomain: domaine }, shopifyqlQuery: { parseErrors,
+      tableData: { columns: r.columns, rows: r.rows.map((l) => Object.fromEntries(r.columns.map((c, i) => [c.name, String(l[i])]))) } } } });
+    const appel = (id, texte, sortie) => [
+      JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "tool_use", id, name: "mcp__Shopify__graphql_query", input: { query: texte } }] } }),
+      JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: id, content: [{ type: "text", text: JSON.stringify(sortie) }] }] } }),
+    ];
+    const transcrire = (nom, domaine, parseErrors) => ecrire(nom, [ventesM, paiementsM, ctrlM].map((r, i) => appel(`g${i}`, GQL.shopifyql(r.query), reponse(r, domaine, parseErrors))));
+    const lignesTr = (nom, ...a) => { const f = transcrire(nom, ...a); fs.writeFileSync(f, JSON.parse(fs.readFileSync(f, "utf8")).flat().join("\n")); return f; };
+    const parGql = collecter(planM1, { transcript: [lignesTr("gql.jsonl")] }, "marketplaces");
+    ok(parGql.size === 3 && parGql.get(ctrlM.query).shopDomain === DM && String(parGql.get(ctrlM.query).rows[0]) === String(ctrlM.rows[0]),
+      "pipeline : résultats graphql_query relus (lignes remises dans l'ordre des colonnes)");
+    ok(lance(() => collecter(planM1, { transcript: [lignesTr("gql_autre.jsonl", DS)] }, "marketplaces"))?.code === 3, "pipeline : résultats graphql_query d'une autre boutique refusés");
+    ok(lance(() => collecter(planM1, { transcript: [lignesTr("gql_erreur.jsonl", DM, ["x"])] }, "marketplaces"))?.code === 3 && resultatGraphql("q", { data: null }) === null,
+      "pipeline : erreur ShopifyQL → résultat manquant");
+
+    // résultat volumineux rangé dans « <session>/tool-results/<identifiant>.txt »
+    const fGros = path.join(dossier, "gros.jsonl"), dGros = path.join(dossier, "gros", "tool-results");
+    fs.mkdirSync(dGros, { recursive: true });
+    fs.writeFileSync(fGros, [ventesM, paiementsM, ctrlM].flatMap((r, i) => {
+      const f = path.join(dGros, `toolu_${i}.txt`);
+      fs.writeFileSync(f, JSON.stringify(reponse(r)));
+      const [a, b] = appel(`toolu_${i}`, GQL.shopifyql(r.query), {});
+      const o = JSON.parse(b);
+      o.message.content[0].content = `<persisted-output>\nOutput too large (50KB). Full output saved to: ${f}\n\nPreview (first 2KB):\n{"data"\n...\n</persisted-output>`;
+      return [a, JSON.stringify(o)];
+    }).join("\n"));
+    ok(collecter(planM1, { transcript: [fGros] }, "marketplaces").size === 3, "pipeline : résultats graphql_query volumineux relus dans leur fichier");
+
     // numéros d'origine : pages GraphQL relues dans la transcription (les résultats ShopifyQL du même fichier n'interfèrent pas)
     const page = (noms) => JSON.stringify({ data: { orders: { edges: noms.map(([n, v]) => ({ node: { name: n, customAttributes: [{ key: "Latest Ship Date", value: "2026-10-29" }, { key: "leroymerlin Number", value: v }] } })), pageInfo: { hasNextPage: false, endCursor: "x" } } } });
     const ligneJsonl = (texte) => JSON.stringify({ type: "user", message: { role: "user", content: [{ type: "tool_result", tool_use_id: "t", content: [{ type: "text", text: texte }] }] } });

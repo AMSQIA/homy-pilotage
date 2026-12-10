@@ -139,13 +139,15 @@ Toutes les commandes se lancent depuis la racine du dépôt.
    node scripts/extension/selftest.mjs                   # SELFTEST_OK attendu
    node scripts/extension/refresh_extension.mjs check --today $TODAY
    ```
-3. **Marketplaces** : connecteur Shopify de Claude, outil `get-shop-info` → nom `BESTHERM` (sinon : boutique des marketplaces en
+3. **Marketplaces** : connecteur Shopify de Claude, outil `store_info` (ex-`get-shop-info`) → nom `BESTHERM` (sinon : boutique des marketplaces en
    échec, ne jamais appeler `switch-shop`). Puis
    ```bash
    node scripts/extension/refresh_extension.mjs plan --today $TODAY --boutique marketplaces
    ```
    affiche les requêtes ShopifyQL (deux par jour : ventes et paiements, plus un contrôle). `"vide": true` = déjà à jour. Lancer
-   **chaque** requête avec `run-analytics-query`, **texte exact**, dans le même message. Ne rien recopier à la main : le script
+   **chaque** requête avec `graphql_query`, en prenant le champ `graphql` du plan en **texte exact** (la requête ShopifyQL y est
+   passée à `shopifyqlQuery`), par lots de 10 au plus. L'outil `run-analytics-query` n'existe plus dans le connecteur (constaté
+   le 10 décembre 2026) ; ses résultats restent lus s'il revient. Ne rien recopier à la main : le script
    relit les résultats dans la transcription de la session (`~/.claude/projects/**.jsonl`). Un résultat trop volumineux,
    enregistré par Claude Code dans `<session>/tool-results/`, est relu directement dans ce fichier (rien à recopier).
    Puis la requête GraphQL de **classification** (`plan.classification.graphql`, outil `graphql_query`, texte exact, `first` = 50, puis `after` = `pageInfo.endCursor` tant que `hasNextPage` vaut `true`) : elle donne le numéro d'origine des commandes Leroy Merlin de la fenêtre (une journée ≈ 130 commandes, 3 pages), relu comme le reste dans la transcription. Aucune donnée client : seuls le nom de commande et ses attributs sont demandés. Les bornes de la requête sont des minuits de Paris écrits en UTC **entre apostrophes** (`created_at:>='2026-10-25T23:00:00Z' created_at:<'2026-10-26T23:00:00Z'` pour le 26 octobre) : la recherche de Shopify interprète de travers les dates sans apostrophes (constaté le 27 octobre 2026 : `created_at:<…+01:00` est ignoré, `created_at:>=…Z` est ramené au jour entier), ce qui ramenait des commandes de la veille et du lendemain — sans effet sur les chiffres (seules les commandes du jour sont lues), mais des pages inutiles. Ne pas reformater ces bornes. Si `apply` répond « classification Technomat incomplète » alors que toutes les pages ont été lues, ce sont des commandes créées avant la fenêtre : lancer la requête par nom que le message propose, puis relancer `apply`.

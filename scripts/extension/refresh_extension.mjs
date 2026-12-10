@@ -17,8 +17,10 @@
  *                      [--transcript f.jsonl] [--results-site f.json] [--ordres-lm f.json] [--out fichier.json] [--dry-run] [--force]
  *   node scripts/extension/refresh_extension.mjs status
  *
- * Marketplaces : les requêtes du « plan » sont lancées avec le connecteur Shopify de Claude (outil run-analytics-query,
- * texte exact) ; apply relit les résultats tels quels dans la transcription de la session (aucune recopie à la main).
+ * Marketplaces : les requêtes du « plan » sont lancées avec le connecteur Shopify de Claude (outil graphql_query, champ
+ * « graphql » de chaque requête, texte exact : la requête ShopifyQL y est passée à shopifyqlQuery, avec le domaine de la
+ * boutique) ; apply relit les résultats tels quels dans la transcription de la session (aucune recopie à la main). Les
+ * résultats de l'ancien outil run-analytics-query sont encore lus.
  * Technomat : ses commandes sont payées par la passerelle Leroy Merlin ; seul le numéro d'origine de la commande (attribut
  * « leroymerlin Number », préfixe 014) les distingue. Le plan contient donc aussi une requête GraphQL « classification »
  * (nom + numéro d'origine des commandes Leroy Merlin de la fenêtre, lecture seule) dont apply relit les pages dans la
@@ -206,6 +208,8 @@ export function minuitParisUtc(d) { return new Date(minuitParis(d)).toISOString(
 // passerelle Leroy Merlin créées entre deux minuits (heure de Paris, bornes en UTC entre apostrophes). Pages de PAGE_GQL commandes, à suivre avec `after`.
 export const PAGE_GQL = 50;
 export const GQL = {
+  // Requête ShopifyQL passée au connecteur par graphql_query ; le domaine lu permet de vérifier la boutique.
+  shopifyql: (q) => `query{ shop{ myshopifyDomain } shopifyqlQuery(query: ${JSON.stringify(q)}){ parseErrors tableData{ columns{ name dataType } rows } } }`,
   commandesLm: (du, au) => `query($first:Int,$after:String){ orders(first:$first, after:$after, sortKey:CREATED_AT, query:"gateway:'leroymerlin via Shopping Feed' created_at:>='${minuitParisUtc(du)}' created_at:<'${minuitParisUtc(addDays(au, 1))}'"){ edges{ node{ name customAttributes{ key value } } } pageInfo{ hasNextPage endCursor } } }`,
   // Lecture ciblée par nom (au plus PAGE_GQL commandes) : commandes créées avant la fenêtre dont une ligne tombe pourtant dans la fenêtre
   // (modification ou remboursement tardif) et que la requête ci-dessus ne ramène donc pas.
@@ -245,6 +249,7 @@ export function planifier(app, today, o = {}, boutique = "marketplaces") {
   if (boutique === "marketplaces") {
     for (const d of jours(f.du, f.au)) { q(`ventes ${d}`, REQ.ventes(d)); q(`paiements ${d}`, REQ.paiements(d)); }
     q("controle", REQ.controle(f.du, f.au));
+    for (const x of p.queries) x.graphql = GQL.shopifyql(x.query); // à lancer avec graphql_query, texte exact
     // classification Technomat : outil graphql_query (lecture seule), query = texte exact, first = 50, puis after = endCursor
     p.classification = {
       du: f.du, au: f.au, outil: "graphql_query", first: PAGE_GQL, graphql: GQL.commandesLm(f.du, f.au),
@@ -288,27 +293,57 @@ const ranger = (res, r) => res.set(cle(r.shopDomain, r.query), r);
 export function texteResultat(b, transcription) {
   const texte = typeof b.content === "string" ? b.content : Array.isArray(b.content) ? b.content.map((x) => x?.text ?? "").join("") : "";
   const m = /^Error: result \([\d,]+ characters\) exceeds maximum allowed tokens\. Output has been saved to (.+?\.txt)\.\s/.exec(texte);
-  if (!m) return texte;
+  // seconde forme (constatée le 10 décembre 2026) : « <persisted-output> », fichier nommé d'après l'identifiant de l'appel
+  const p = m ? null : /^<persisted-output>\nOutput too large \([^)]*\)\. Full output saved to: (.+?\.txt)\n/.exec(texte);
+  if (!m && !p) return texte;
   const dossier = path.resolve(transcription.replace(/\.jsonl$/, ""), "tool-results");
-  const fichier = path.resolve(m[1]);
-  if (path.dirname(fichier) !== dossier || !/^mcp-.+-(run-analytics-query|graphql_query)-[\w-]+\.txt$/.test(path.basename(fichier))) return texte;
+  const fichier = path.resolve((m ?? p)[1]);
+  const nomAttendu = m ? /^mcp-.+-(run-analytics-query|graphql_query)-[\w-]+\.txt$/.test(path.basename(fichier))
+    : /^[\w-]+$/.test(String(b.tool_use_id)) && path.basename(fichier) === `${b.tool_use_id}.txt`;
+  if (path.dirname(fichier) !== dossier || !nomAttendu) return texte;
   try { return fs.readFileSync(fichier, "utf8"); } catch { return texte; }
+}
+
+// Requête ShopifyQL d'un appel graphql_query, ou null si le texte n'est pas exactement celui que donne le plan.
+export function shopifyqlDemandee(graphql) {
+  const m = /shopifyqlQuery\(query: ("(?:[^"\\]|\\.)*")\)/.exec(String(graphql ?? ""));
+  if (!m) return null;
+  let q; try { q = JSON.parse(m[1]); } catch { return null; }
+  return GQL.shopifyql(q) === graphql ? q : null;
+}
+
+// Réponse graphql_query → même forme que run-analytics-query { query, shopDomain, columns, rows (tableaux) }.
+// Sans domaine de boutique, avec une erreur ShopifyQL ou GraphQL, le résultat est ignoré (il sera signalé manquant).
+export function resultatGraphql(query, j) {
+  const r = j?.data?.shopifyqlQuery, t = r?.tableData, shopDomain = j?.data?.shop?.myshopifyDomain;
+  if (j?.errors?.length || typeof shopDomain !== "string" || !Array.isArray(r?.parseErrors) || r.parseErrors.length) return null;
+  if (!Array.isArray(t?.columns) || !Array.isArray(t.rows)) return null;
+  const rows = t.rows.map((l) => (Array.isArray(l) ? l : t.columns.map((c) => l?.[c.name])));
+  return { query, shopDomain, columns: t.columns, rows };
 }
 
 function lireJsonl(fichier, res) {
   let lignes;
   try { lignes = fs.readFileSync(fichier, "utf8").split("\n"); } catch { return; }
+  const appels = new Map(); // tool_use_id d'un appel graphql_query → requête ShopifyQL demandée
   for (const l of lignes) {
-    if (!l.includes('"tool_result"') || !l.includes("rows")) continue;
+    if (!l.includes('"tool_use"') && !l.includes('"tool_result"')) continue;
     let o; try { o = JSON.parse(l); } catch { continue; }
     const c = o?.message?.content;
     if (!Array.isArray(c)) continue;
     for (const b of c) {
+      if (b?.type === "tool_use" && /(^|__)graphql_query$/.test(String(b.name))) {
+        const q = shopifyqlDemandee(b.input?.query);
+        if (q !== null) appels.set(b.id, q);
+        continue;
+      }
       if (b?.type !== "tool_result") continue;
       const texte = texteResultat(b, fichier);
-      if (!texte.startsWith('{"query"')) continue;
+      const graphql = appels.get(b.tool_use_id);
+      if (graphql === undefined && !texte.startsWith('{"query"')) continue;
       let j; try { j = JSON.parse(texte); } catch { continue; }
-      if (typeof j.query === "string" && Array.isArray(j.rows) && Array.isArray(j.columns)) ranger(res, j);
+      if (graphql !== undefined) { const r = resultatGraphql(graphql, j); if (r) ranger(res, r); }
+      else if (typeof j.query === "string" && Array.isArray(j.rows) && Array.isArray(j.columns)) ranger(res, j);
     }
   }
 }
@@ -338,7 +373,7 @@ function lireJsonlOrdres(fichier, res) {
   let lignes;
   try { lignes = fs.readFileSync(fichier, "utf8").split("\n"); } catch { return; }
   for (const l of lignes) {
-    if (!l.includes('"tool_result"') || !(l.includes("customAttributes") || l.includes("exceeds maximum allowed tokens"))) continue;
+    if (!l.includes('"tool_result"') || !(l.includes("customAttributes") || l.includes("exceeds maximum allowed tokens") || l.includes("<persisted-output>"))) continue;
     let o; try { o = JSON.parse(l); } catch { continue; }
     const c = o?.message?.content;
     if (!Array.isArray(c)) continue;
@@ -392,7 +427,7 @@ export function collecter(plan, o, boutique, resultatsSite = []) {
   if (absents.length) {
     throw new Echec(
       `Résultats ShopifyQL manquants (boutique ${boutique}, ${b.domaine}) pour : ${absents.slice(0, 12).map((q) => q.id).join(", ")}${absents.length > 12 ? ` … (+${absents.length - 12})` : ""}. ` +
-      "Lancer exactement les requêtes affichées par la commande « plan » (même --today, mêmes options).", 3);
+      "Lancer exactement les requêtes affichées par la commande « plan » (même --today, mêmes options ; marketplaces : champ « graphql » avec graphql_query).", 3);
   }
   const out = new Map();
   for (const q of plan.queries) {
