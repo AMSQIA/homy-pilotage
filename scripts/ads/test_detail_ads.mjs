@@ -139,7 +139,7 @@ async function main() {
       await page.waitForTimeout(600);
       verifier(await ouvertes() === 8, `« Tout ouvrir » : ${await ouvertes()} sections ouvertes sur 8`);
       t = await texteDialogue(page);
-      for (const lib of ["Détail mensuel", "Dépense par catégorie", "ROAS journalier autour du Black Friday", "Mots-clés les plus financés", "Rythme du mois", "Ligne du fichier budget marketing"]) verifier(t.includes(bas(lib)), `« ${lib} » absent une fois les sections ouvertes`);
+      for (const lib of ["Détail mensuel", "Dépense par catégorie", "ROAS journalier autour du Black Friday", "Mots-clés les plus financés", "Rythme du mois", "Cumul 2026 à date"]) verifier(t.includes(bas(lib)), `« ${lib} » absent une fois les sections ouvertes`);
       // filtre produits par action : chaque ligne affichée porte l'action choisie
       await dialogue(page).getByRole("tab", { name: "Couper", exact: true }).click();
       await page.waitForTimeout(250);
@@ -159,12 +159,12 @@ async function main() {
       await page.waitForTimeout(250);
       verifier(await dialogue(page).count() === 0, "la croix ne ferme pas le détail");
       // marketplace sans rapports
-      const amazon = page.locator('[role="button"][aria-label="AMAZON FR"]').first();
-      if (verifier(await amazon.count() === 1, "AMAZON FR non cliquable")) {
+      const amazon = page.locator('[role="button"][aria-label="MANO MANO"]').first();
+      if (verifier(await amazon.count() === 1, "MANO MANO non cliquable")) {
         await amazon.click();
         await dialogue(page).waitFor({ timeout: 5000 });
         t = await texteDialogue(page);
-        verifier(t.includes(bas("Détail pas encore disponible")) && t.includes(bas("Ligne du fichier budget marketing")), "Amazon FR : repli (ligne budget + message) absent");
+        verifier(t.includes(bas("Détail pas encore disponible")) && t.includes(bas("Ligne du fichier budget marketing")), "ManoMano : repli (ligne budget + message) absent");
         await page.mouse.click(5, 5); // fond
         await page.waitForTimeout(250);
         verifier(await dialogue(page).count() === 0, "un clic sur le fond ne ferme pas le détail");

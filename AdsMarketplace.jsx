@@ -32,7 +32,7 @@ const TX = {
     budgets: "Budgets", rythme: "Rythme du mois", par_jour: "/jour", reste: "Reste", rallonge: "Rallonge", plan: "Plan d'action", methode: "Méthode et définitions",
     jours_sem: ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."], pas_detail_titre: "Détail pas encore disponible",
     pas_detail: "Pour cette marketplace, l'application n'a que la ligne du fichier budget marketing (ci-dessus). Pour obtenir le même niveau de détail que Leroy Merlin France (mois par mois, produits, mots-clés, jour par jour), il faut importer les rapports de sa régie publicitaire.",
-    ligne_budget: "Ligne du fichier budget marketing", src_budget: "tous dispositifs, janvier–juin 2026", dispositif: "Dispositif", source: "Source",
+    ligne_budget: "Ligne du fichier budget marketing", cumul: "Cumul 2026 à date", src_budget: "tous dispositifs, janvier–juin 2026", dispositif: "Dispositif", source: "Source",
   },
   en: {
     fermer: "Close", donnees_au: "Data as of", perimetre: "Scope", total: "Total", p3: "3P · marketplace", p1: "1P · retailer",
@@ -49,7 +49,7 @@ const TX = {
     budgets: "Budgets", rythme: "Pace this month", par_jour: "/day", reste: "Left", rallonge: "Top-up", plan: "Action plan", methode: "Method and definitions",
     jours_sem: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], pas_detail_titre: "Detail not available yet",
     pas_detail: "For this marketplace the app only has the marketing budget file line (above). To get the same level of detail as Leroy Merlin France (monthly, products, keywords, daily), its ad platform reports need to be imported.",
-    ligne_budget: "Marketing budget file line", src_budget: "all formats, January–June 2026", dispositif: "Format", source: "Source",
+    ligne_budget: "Marketing budget file line", cumul: "2026 to date", src_budget: "all formats, January–June 2026", dispositif: "Format", source: "Source",
   },
   es: {
     fermer: "Cerrar", donnees_au: "Datos al", perimetre: "Ámbito", total: "Total", p3: "3P · marketplace", p1: "1P · revendedor",
@@ -66,7 +66,7 @@ const TX = {
     budgets: "Presupuestos", rythme: "Ritmo del mes", par_jour: "/día", reste: "Resta", rallonge: "Ampliación", plan: "Plan de acción", methode: "Método y definiciones",
     jours_sem: ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], pas_detail_titre: "Detalle aún no disponible",
     pas_detail: "Para este marketplace la app solo tiene la línea del archivo de presupuesto de marketing (arriba). Para tener el mismo detalle que Leroy Merlin Francia (mes a mes, productos, palabras clave, día a día), hay que importar los informes de su plataforma publicitaria.",
-    ligne_budget: "Línea del archivo de presupuesto de marketing", src_budget: "todos los formatos, enero–junio 2026", dispositif: "Formato", source: "Fuente",
+    ligne_budget: "Línea del archivo de presupuesto de marketing", cumul: "Acumulado 2026", src_budget: "todos los formatos, enero–junio 2026", dispositif: "Formato", source: "Fuente",
   },
   zh: {
     fermer: "关闭", donnees_au: "数据截至", perimetre: "范围", total: "合计", p3: "3P · 平台卖家", p1: "1P · 零售商",
@@ -83,7 +83,7 @@ const TX = {
     budgets: "预算", rythme: "本月节奏", par_jour: "/天", reste: "剩余", rallonge: "追加", plan: "行动计划", methode: "方法与定义",
     jours_sem: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"], pas_detail_titre: "暂无明细",
     pas_detail: "该平台目前只有营销预算文件中的一行数据（见上）。要获得与法国 Leroy Merlin 相同的明细（按月、产品、关键词、按天），需要导入其广告平台的报告。",
-    ligne_budget: "营销预算文件中的一行", src_budget: "所有形式，2026年1月至6月", dispositif: "形式", source: "来源",
+    ligne_budget: "营销预算文件中的一行", cumul: "2026年至今累计", src_budget: "所有形式，2026年1月至6月", dispositif: "形式", source: "来源",
   },
 };
 const MOIS = {
@@ -327,7 +327,9 @@ export function AdsDetailMarketplace({ nom, ligne, lang = "fr", facteur = 1, onC
 
   const ligneBudget = ligne && (
     <Box className="mb-4">
-      <H sub={t.src_budget}>{t.ligne_budget}</H>
+      {ligne.au && ligne.au >= "2026-07-01"
+        ? <H sub={`${ligne.source || ""} · ${t.donnees_au} ${new Date(ligne.au + "T12:00:00").toLocaleDateString(loc)}`}>{t.cumul}</H>
+        : <H sub={t.src_budget}>{t.ligne_budget}</H>}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <Stat label={t.depense} value={f.eur(ligne.spend)} />
         <Stat label={t.ca} value={f.eur(ligne.ca_genere)} />
@@ -339,7 +341,7 @@ export function AdsDetailMarketplace({ nom, ligne, lang = "fr", facteur = 1, onC
 
   let corps;
   if (!D) {
-    corps = (<>{ligneBudget}<Box><H>{t.pas_detail_titre}</H><p className="text-[12.5px] leading-relaxed" style={{ color: VZ.muted }}>{t.pas_detail}</p></Box></>);
+    corps = (<>{ligneBudget}<Box><H>{t.pas_detail_titre}</H><p className="text-[12.5px] leading-relaxed" style={{ color: VZ.muted }}>{ligne && ligne.au >= "2026-07-01" ? t.pas_detail.replace(/la ligne du fichier budget marketing|the marketing budget file line|la línea del archivo de presupuesto de marketing|营销预算文件中的一行数据/i, (m) => ({ "la ligne du fichier budget marketing": "le cumul 2026", "the marketing budget file line": "the 2026 total", "la línea del archivo de presupuesto de marketing": "el acumulado 2026" })[m.toLowerCase()] || "2026年累计数据") : t.pas_detail}</p></Box></>);
   } else {
     const rows = A.parScope(scope);
     const an = A.an, anP = A.anP;
