@@ -164,7 +164,7 @@ async function main() {
         await amazon.click();
         await dialogue(page).waitFor({ timeout: 5000 });
         t = await texteDialogue(page);
-        verifier(t.includes(bas("Détail pas encore disponible")) && t.includes(bas("Ligne du fichier budget marketing")), "ManoMano : repli (ligne budget + message) absent");
+        verifier(t.includes(bas("Détail pas encore disponible")) && t.includes(bas("Cumul 2026 à date")), "ManoMano : repli (cumul 2026 + message) absent");
         await page.mouse.click(5, 5); // fond
         await page.waitForTimeout(250);
         verifier(await dialogue(page).count() === 0, "un clic sur le fond ne ferme pas le détail");
