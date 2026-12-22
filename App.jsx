@@ -1992,9 +1992,9 @@ const NAV = [
   { id: "apercu", labelKey: "nav_apercu", icon: LayoutGrid },
   { id: "marketplaces", labelKey: "nav_marketplaces", icon: Store },
   { id: "marques", labelKey: "nav_marques", icon: Package },
-  { id: "prix", labelKey: "nav_prix", icon: Tag },
+  // « Suivi Prix » et « Concurrence » masqués le 22/12/2026 à la demande d'Anthony (code des vues conservé) :
+  // remettre { id: "prix", labelKey: "nav_prix", icon: Tag } et { id: "concurrence", labelKey: "nav_concurrence", icon: Radar } pour les rétablir.
   { id: "ads", labelKey: "nav_ads", icon: Megaphone },
-  { id: "concurrence", labelKey: "nav_concurrence", icon: Radar },
   { id: "data", labelKey: "nav_data", icon: Download },
 ];
 // onglet réservé « Analyse financière » : ajouté à la navigation seulement si la clé des données financières est présente sur l'appareil
@@ -2043,9 +2043,6 @@ const CHAT_INTENTS = [
   { keywords: ["puissance", "wattage"], tab: "marques", sousTab: "puissances", label: "Puissances" },
   { keywords: ["classification marque"], tab: "marques", sousTab: "classification", label: "Classification par marque" },
   { keywords: ["produits par marque", "produits marque"], tab: "marques", sousTab: "produits", label: "Produits par marque" },
-  { keywords: ["prix concurrents", "prix de la concurrence", "prix adverses"], tab: "concurrence", sousTab: "prix", label: "Prix de la concurrence" },
-  { keywords: ["comparatif concurrence", "comparaison concurrence"], tab: "concurrence", sousTab: "comparatif", label: "Comparatif concurrence" },
-  { keywords: ["produits concurrence", "produits concurrents"], tab: "concurrence", sousTab: "produits", label: "Produits concurrents" },
   { keywords: ["leroy merlin", "leroy"], tab: "apercu", mp: "Leroy Merlin", label: "Leroy Merlin" },
   { keywords: ["amazon"], tab: "apercu", mp: "Amazon FR", label: "Amazon FR" },
   { keywords: ["cdiscount"], tab: "apercu", mp: "Cdiscount", label: "Cdiscount" },
@@ -2060,8 +2057,6 @@ const CHAT_INTENTS = [
   { keywords: ["bol.com", "bol com"], tab: "apercu", mp: "Bol.com", label: "Bol.com" },
   { keywords: ["objectif", "target", "annuel"], tab: "apercu", label: "Objectif annuel" },
   { keywords: ["semaine", "hebdo", "supply", "stock", "entrepot", "entrepôt", "expedition", "expédition"], tab: "apercu", label: "Aperçu de la semaine" },
-  { keywords: ["prix", "price", "elastic", "élastic", "tarif", "simulateur"], tab: "prix", label: "Analyse des prix" },
-  { keywords: ["concurrence", "concurrent", "compet"], tab: "concurrence", label: "Concurrence" },
   { keywords: ["ads", "pub", "publicite", "publicité", "budget", "roas"], tab: "ads", label: "Publicité" },
   { keywords: ["marque", "bestherm", "thomson", "hom'y", "homy"], tab: "marques", label: "Marques" },
   { keywords: ["marketplace", "plateforme"], tab: "marketplaces", label: "Marketplaces" },
@@ -3386,8 +3381,8 @@ const IA_OUTILS = {
   },
 
   proposer_dashboard: (p) => {
-    const TABS = ["apercu", "marketplaces", "marques", "prix", "ads", "concurrence", "data"];
-    const SOUS = { marques: ["marque", "repartitions", "produits", "classification", "radar", "puissances"], concurrence: ["synthese", "produits", "prix", "comparatif"] };
+    const TABS = NAV.map((n) => n.id).filter((id) => id !== "finance");
+    const SOUS = { marques: ["marque", "repartitions", "produits", "classification", "radar", "puissances"] };
     const PERIODES = ["mois_courant", "mois_precedent", "annee_courante", "annee_passee"];
     if (!TABS.includes(p.tab)) return { erreur: "tab invalide", tabs_valides: TABS };
     const action = { tab: p.tab };
@@ -4540,8 +4535,6 @@ function ChatRouter({ onComplete, lang: langInitiale = "fr" }) {
 
   const suggestionsRapides = [
     { label: "Dashboard", tab: "apercu" },
-    { label: "Analyse des prix", tab: "prix" },
-    { label: "Concurrence", tab: "concurrence" },
     { label: "Marques", tab: "marques" },
     { label: "Marketplaces", tab: "marketplaces" },
   ];
@@ -5069,7 +5062,7 @@ function DashboardApp({ onLogout }) {
   }, [tab]);
 
   const changeTab = (id) => {
-    if (id === tab) return;
+    if (id === tab || !NAV.some((n) => n.id === id)) return; // onglet masqué ou absent : rien ne s'ouvre
     const newIndex = NAV.findIndex((n) => n.id === id), oldIndex = NAV.findIndex((n) => n.id === tab);
     setSlideDir(newIndex > oldIndex ? 1 : -1);
     setFading(true);
@@ -6374,9 +6367,6 @@ function DashboardApp({ onLogout }) {
                 })}
                 {!(DATA.category_by_mp.categories[globalMp] || []).length && <span className="text-[11px]" style={{ color: FAINT }}>{t.aucune_donnee_mp}</span>}
               </div>
-              <button onClick={() => { setTab("prix"); setCatMpFilter(globalMp); }} className="btn-lift text-[11px] font-semibold flex items-center gap-1 mt-2" style={{ color: mpAccent.primary }}>
-                {t.voir_detail_prix} <ChevronRight size={12} />
-              </button>
             </GlassCard>
 
             {datePreset === "annee_courante" && (

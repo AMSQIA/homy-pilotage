@@ -29,7 +29,7 @@
  *   - l'export détaillé de Répartitions (25 novembre 2026) : filtres cumulables pays × marque × canal (choix multiples), totaux = PRODUITS_PAYS filtré,
  *     fichier Excel téléchargé (onglets Synthèse, Par produit, Détail mensuel) relu et comparé à l'attendu ;
  *   - la navigation mobile (24 octobre 2026) : sur téléphone (390 et 360 px), barre du haut (logo, période, marketplace — une seule ligne de 53 px) et barre du bas
- *     (7 onglets, nom court de l'onglet actif) réellement collées à l'écran avant et après un long défilement ; un appui change d'onglet et remonte en haut de page,
+ *     (5 onglets, nom court de l'onglet actif) réellement collées à l'écran avant et après un long défilement ; un appui change d'onglet et remonte en haut de page,
  *     un appui sur l'onglet actif aussi ; filtres de période et de marketplace (croix de remise à zéro, dates personnalisées, champs en 16 px contre le zoom d'iOS) ;
  *     sous-onglets de Marques et de Concurrence sur une seule ligne qui défile et se fige sous la barre du haut ; aucun champ n'a le focus à l'ouverture de Suivi Prix ;
  *     barre du bas retirée pendant la saisie ; bannière « mode démo » dans le bloc figé ; 4 langues ; dès 768 px, disposition d'origine conservée ;
@@ -38,7 +38,7 @@
  *   - les chiffres affichés = ceux que calcule extension.js sur les vrais fichiers du dépôt (CA cumulé, unités,
  *     % de l'objectif, comparaison avec 2025, filtres Site Web et Leroy Merlin) ;
  *   - la pastille « non actualisé » quand l'extraction a plus de 2 jours ;
- *   - les 7 onglets s'ouvrent sans erreur JavaScript ; affichage mobile sans débordement horizontal, tableaux mensuels défilables.
+ *   - les 5 onglets s'ouvrent sans erreur JavaScript ; affichage mobile sans débordement horizontal, tableaux mensuels défilables.
  *
  * Codes de sortie : 0 ok · 2 échec d'affichage · 77 test impossible (Playwright ou Chromium indisponible : à
  * signaler, ce n'est pas un échec de l'application).
@@ -1314,13 +1314,14 @@ async function verifierExport(browser, base, X) {
   await ctx.close();
 }
 // ---- Navigation mobile (24 octobre 2026) : barre du haut et barre du bas figées à l'écran, filtres compacts, sous-onglets sur une ligne ----
-const ONGLETS = ["apercu", "marketplaces", "marques", "prix", "ads", "concurrence", "data"];
+// « Suivi Prix » et « Concurrence » masqués depuis le 22/12/2026
+const ONGLETS = ["apercu", "marketplaces", "marques", "ads", "data"];
 // libellé complet (aria-label, repris des textes de l'application) et libellé court affiché sur l'onglet actif de la barre du bas
 const NAV_LIBELLES = {
-  fr: { long: ["Vue d'ensemble", "Marketplaces", "Marques & Produits", "Suivi Prix", "Campagnes Ads", "Concurrence", "Data"], court: ["Aperçu", "Marketplaces", "Marques", "Prix", "Ads", "Concurrence", "Data"], toutes: "Toutes" },
-  en: { long: ["Overview", "Marketplaces", "Brands & Products", "Price Tracking", "Ad Campaigns", "Competition", "Data"], court: ["Overview", "Marketplaces", "Brands", "Prices", "Ads", "Competition", "Data"], toutes: "All" },
-  es: { long: ["Resumen", "Marketplaces", "Marcas y Productos", "Seguimiento de Precios", "Campañas Ads", "Competencia", "Datos"], court: ["Resumen", "Marketplaces", "Marcas", "Precios", "Ads", "Competencia", "Datos"], toutes: "Todas" },
-  zh: { long: ["总览", "电商平台", "品牌与产品", "价格追踪", "广告活动", "竞争分析", "数据"], court: ["总览", "平台", "品牌", "价格", "广告", "竞争", "数据"], toutes: "全部" },
+  fr: { long: ["Vue d'ensemble", "Marketplaces", "Marques & Produits", "Campagnes Ads", "Data"], court: ["Aperçu", "Marketplaces", "Marques", "Ads", "Data"], toutes: "Toutes" },
+  en: { long: ["Overview", "Marketplaces", "Brands & Products", "Ad Campaigns", "Data"], court: ["Overview", "Marketplaces", "Brands", "Ads", "Data"], toutes: "All" },
+  es: { long: ["Resumen", "Marketplaces", "Marcas y Productos", "Campañas Ads", "Datos"], court: ["Resumen", "Marketplaces", "Marcas", "Ads", "Datos"], toutes: "Todas" },
+  zh: { long: ["总览", "电商平台", "品牌与产品", "广告活动", "数据"], court: ["总览", "平台", "品牌", "广告", "数据"], toutes: "全部" },
 };
 const SEL_HAUT = '[data-barre="haut"]', SEL_BAS = '[data-barre="bas"]', SEL_MOBILE = '[data-barre="mobile"]';
 const rectDe = (page, sel) => page.evaluate((s) => {
@@ -1418,16 +1419,13 @@ async function verifierNavigation(browser, base) {
     const act = await page.evaluate(() => { const g = document.querySelector('[data-barre="sous-onglets-defil"]'), a = g.querySelector('[aria-pressed="true"]'), r = a.getBoundingClientRect(), gr = g.getBoundingClientRect(); return { texte: a.innerText, visible: r.left >= gr.left - 1 && r.right <= gr.right + 1 }; });
     verifier(act.texte === "Puissances" && act.visible, `${E} Marques : pastille active « ${act.texte} » non entièrement visible dans la bande`);
     verifier(contient(await page.evaluate(() => document.body.innerText), "Puissances"), `${E} Marques : la sous-vue Puissances ne s'affiche pas`);
-    // Concurrence : la bande est plus bas dans la page, elle se fige à son tour
-    await ouvrirDashboard(page, base, { tab: "concurrence" });
-    const yBande = await page.evaluate(() => document.querySelector('[data-barre="sous-onglets"]').getBoundingClientRect().top + window.scrollY);
-    await page.evaluate((y) => window.scrollTo(0, y + 400), yBande); await page.waitForTimeout(500);
-    sb = await page.evaluate(() => ({ top: Math.round(document.querySelector('[data-barre="sous-onglets"]').getBoundingClientRect().top), bar: Math.round(document.querySelector('[data-barre="haut"]').getBoundingClientRect().bottom), colle: document.querySelector('[data-barre="sous-onglets"]').classList.contains("est-colle") }));
-    verifier(sb.top === sb.bar && sb.colle, `${E} Concurrence : bande non figée sous la barre du haut (haut ${sb.top} / bas de barre ${sb.bar}, fond ${sb.colle})`);
-    // Suivi Prix : aucun champ ne prend le focus à l'ouverture (la page ne défile pas, le clavier ne s'ouvre pas)
-    await ouvrirDashboard(page, base, { tab: "prix" });
-    const prix = await page.evaluate(() => ({ actif: document.activeElement ? document.activeElement.tagName : "", sy: window.scrollY }));
-    verifier(prix.actif !== "INPUT" && prix.sy <= 5, `${E} Suivi Prix : un champ prend le focus à l'ouverture (${prix.actif}, défilement ${prix.sy}px)`);
+    // onglets masqués (22/12/2026) : une adresse ?tab=prix ou ?tab=concurrence retombe sur l'Aperçu
+    for (const masque of ["prix", "concurrence"]) {
+      await ouvrirDashboard(page, base, { tab: masque });
+      const nav = await page.evaluate(() => [...document.querySelectorAll('[data-barre="bas"] [aria-label]')].map((x) => x.getAttribute("aria-label")));
+      verifier(!nav.some((l) => /Suivi Prix|Concurrence/.test(l)), `${E} : onglet masqué encore présent dans la barre du bas (${nav.join(", ")})`);
+      verifier(!contient(await page.evaluate(() => document.body.innerText), "Voir le détail dans Prix"), `${E} : lien vers l'onglet Prix masqué encore affiché`);
+    }
     // saisie : la barre du bas se retire pendant la saisie dans un champ de texte, revient ensuite
     await ouvrirDashboard(page, base, { tab: "data" });
     await page.locator("main input").first().focus(); await page.waitForTimeout(500);
@@ -1451,7 +1449,7 @@ async function verifierNavigation(browser, base) {
     let e = await etatBarreBas(page);
     verifier(JSON.stringify(e.labels) === JSON.stringify(NAV_LIBELLES[lang].long), `${E} : libellés des onglets ${JSON.stringify(e.labels)} ≠ ${JSON.stringify(NAV_LIBELLES[lang].long)}`);
     verifier(e.idx === 0 && e.texte === NAV_LIBELLES[lang].court[0], `${E} : onglet actif « ${e.texte} » (attendu « ${NAV_LIBELLES[lang].court[0]} »)`);
-    for (const i of [1, 2, 5]) {
+    for (const i of [1, 2, 3]) { // 3 = Campagnes Ads depuis le masquage de Suivi Prix et Concurrence
       await page.locator(`${SEL_BAS} button`).nth(i).tap(); await page.waitForTimeout(600);
       e = await etatBarreBas(page);
       verifier(e.idx === i && e.texte === NAV_LIBELLES[lang].court[i], `${E} : onglet ${ONGLETS[i]} — « ${e.texte} » (attendu « ${NAV_LIBELLES[lang].court[i]} »)`);
@@ -1478,7 +1476,7 @@ async function verifierNavigation(browser, base) {
       };
     });
     verifier(!d.mobile && !d.bas, `${E} : barre mobile (${d.mobile}) ou barre du bas (${d.bas}) affichée`);
-    verifier(d.entete && d.boutons === 7 && d.filtres >= 2, `${E} : en-tête d'origine incomplet (${d.boutons} onglets, ${d.filtres} puces de période)`);
+    verifier(d.entete && d.boutons === ONGLETS.length && d.filtres >= 2, `${E} : en-tête d'origine incomplet (${d.boutons} onglets, ${d.filtres} puces de période)`);
     verifier(d.haut === "static" && d.sous === "static" && d.defil === "wrap", `${E} : le bloc du haut ou les sous-onglets sont figés / non repliables (${d.haut}, ${d.sous}, ${d.defil}) — dès 768 px la disposition d'origine est conservée`);
     verifier(d.debord <= 1, `${E} : débordement horizontal de ${d.debord}px`);
     await ouvrirDashboard(page, base, { tab: "apercu" });
@@ -1625,7 +1623,7 @@ async function main() {
     }
 
     // 5) chaque onglet s'ouvre sans erreur
-    for (const tab of ["apercu", "marketplaces", "marques", "prix", "ads", "concurrence", "data"]) {
+    for (const tab of ONGLETS) {
       const { ctx, page, erreurs } = await ouvrir(browser);
       await ouvrirDashboard(page, base, { tab });
       await page.waitForTimeout(700);
@@ -1645,10 +1643,6 @@ async function main() {
       verifier(defil <= 1, `mobile : débordement horizontal de ${defil}px`);
       verifier(contient(await texteBandeau(page), `jusqu'au ${jour(dmax, "fr")}`), "mobile : bandeau absent");
       if (shotsDir) await page.screenshot({ path: path.join(shotsDir, "mobile-fr.png") });
-      // le tableau mensuel des prix est plus large que l'écran : il doit défiler dans sa carte (la carte rogne tout ce qui dépasse)
-      await ouvrirDashboard(page, base, { tab: "prix" });
-      const defile = await page.evaluate(() => { const el = document.querySelector(".overflow-x-auto"); return el ? [getComputedStyle(el).overflowX, el.scrollWidth - el.clientWidth] : null; });
-      verifier(defile && defile[0] === "auto" && defile[1] > 0, `mobile : tableau mensuel des prix non défilable (${JSON.stringify(defile)})`);
       verifier(erreurs.length === 0, `erreurs JavaScript (mobile) : ${erreurs.slice(0, 3).join(" | ")}`);
       await ctx.close();
     }
@@ -1657,7 +1651,7 @@ async function main() {
     srv.close();
   }
   if (echecs.length) { for (const e of echecs) console.log(`ÉCHEC · ${e}`); return 2; }
-  console.log(`SMOKE_OK · bloc « Données à jour » jusqu'au ${dmax} avec son suivi quotidien (période, jour touché avec choix même date / même jour de la semaine, même période l'an dernier, top 10 produits avec variation et écart en €, top 10 marketplaces, part du CA par pays, 4 langues, mobile avec onglets, trois volets sur ordinateur) et sa pastille de fraîcheur, sous-informations absentes, vues conservées (produits, % par pays, vs 2025), plan 2026 (objectif du jour pondéré par le profil des jours de la semaine, % du plan, courbe d'objectif du suivi et courbe mensuelle de la tendance, 4 langues ; ${COUVERTURE_PLAN}), chiffres = ${fmtNum(E.cumul)} € HT / ${fmtNum(E.qte)} unités / ${E.pct} % de l'objectif / ${E.yoy} % vs 2025, filtres marketplace, 7 onglets, onglet Marques › Répartitions (pays, marque, type de produit × mois × marketplace, CA et quantités, 4 langues, mobile), navigation mobile (barres du haut et du bas figées, filtres compacts, sous-onglets sur une ligne, 4 langues, ordinateur inchangé), mobile (tableaux défilables) : aucune erreur JavaScript`);
+  console.log(`SMOKE_OK · bloc « Données à jour » jusqu'au ${dmax} avec son suivi quotidien (période, jour touché avec choix même date / même jour de la semaine, même période l'an dernier, top 10 produits avec variation et écart en €, top 10 marketplaces, part du CA par pays, 4 langues, mobile avec onglets, trois volets sur ordinateur) et sa pastille de fraîcheur, sous-informations absentes, vues conservées (produits, % par pays, vs 2025), plan 2026 (objectif du jour pondéré par le profil des jours de la semaine, % du plan, courbe d'objectif du suivi et courbe mensuelle de la tendance, 4 langues ; ${COUVERTURE_PLAN}), chiffres = ${fmtNum(E.cumul)} € HT / ${fmtNum(E.qte)} unités / ${E.pct} % de l'objectif / ${E.yoy} % vs 2025, filtres marketplace, 5 onglets (Suivi Prix et Concurrence masqués), onglet Marques › Répartitions (pays, marque, type de produit × mois × marketplace, CA et quantités, 4 langues, mobile), navigation mobile (barres du haut et du bas figées, filtres compacts, sous-onglets sur une ligne, 4 langues, ordinateur inchangé), mobile (tableaux défilables) : aucune erreur JavaScript`);
   return 0;
 }
 
