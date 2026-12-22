@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "extrait_le": "2026-12-21",
-  "extrait_a": "2026-12-21T01:59:10.950Z",
+  "extrait_le": "2026-12-22",
+  "extrait_a": "2026-12-22T01:58:50.328Z",
   "du": "2026-10-04",
   "au": "2026-12-20",
   "base": {"marketplaces":"ca_ht = (ventes nettes + taxes) / 1,2","site":"ca_ht = ventes brutes hors taxes"},
-  "boutiques": {"marketplaces":{"au":"2026-12-20","nom":"BESTHERM","domaine":"46a3f9-2.myshopify.com","extrait_a":"2026-12-21T01:59:10.925Z"},"site":{"au":"2026-12-20","nom":"bestherm.fr","domaine":"besthermshop.myshopify.com","extrait_a":"2026-12-21T01:59:10.925Z"}},
+  "boutiques": {"marketplaces":{"au":"2026-12-20","nom":"BESTHERM","domaine":"46a3f9-2.myshopify.com","extrait_a":"2026-12-21T01:59:10.925Z"},"site":{"au":"2026-12-21","nom":"bestherm.fr","domaine":"besthermshop.myshopify.com","extrait_a":"2026-12-22T01:58:50.305Z"}},
   "mp": ["Amazon FR","Autre","Boulanger","Brico Bravo","Bricomarché","But","Castorama","Cdiscount","Darty","Leroy Merlin","ManoMano","Maxeda","Site Web","Technomat","Worten"],
   "pays": ["Allemagne","Autriche","Belgique","Bulgarie","Croatie","Espagne","France","Grèce","Hongrie","Irlande","Italie","Luxembourg","Malte","Monaco","Pays-Bas","Pologne","Portugal","Roumanie","Royaume-Uni","Suisse"],
   "produits": [
@@ -13902,6 +13902,19 @@
     ["2026-12-20",12,81,6,2,233.16,1],
     ["2026-12-20",12,82,6,3,424.74,1],
     ["2026-12-20",12,88,2,1,140.41,1],
-    ["2026-12-20",12,89,2,1,156.94,1]
+    ["2026-12-20",12,89,2,1,156.94,1],
+    ["2026-12-21",12,12,6,1,83.24,1],
+    ["2026-12-21",12,12,16,1,81.21,1],
+    ["2026-12-21",12,14,6,1,116.57,1],
+    ["2026-12-21",12,14,16,1,113.73,1],
+    ["2026-12-21",12,16,16,1,146.26,1],
+    ["2026-12-21",12,18,16,1,64.95,1],
+    ["2026-12-21",12,23,6,2,333.15,2],
+    ["2026-12-21",12,51,6,1,16.58,1],
+    ["2026-12-21",12,55,16,1,243.82,1],
+    ["2026-12-21",12,58,6,1,166.58,1],
+    ["2026-12-21",12,60,6,1,116.58,1],
+    ["2026-12-21",12,88,16,1,138.13,1],
+    ["2026-12-21",12,89,16,1,154.38,1]
   ]
 }
