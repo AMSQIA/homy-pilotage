@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "extrait_le": "2026-12-26",
-  "extrait_a": "2026-12-26T01:59:02.897Z",
+  "extrait_le": "2026-12-27",
+  "extrait_a": "2026-12-27T01:58:53.111Z",
   "du": "2026-10-04",
   "au": "2026-12-25",
   "base": {"marketplaces":"ca_ht = (ventes nettes + taxes) / 1,2","site":"ca_ht = ventes brutes hors taxes"},
-  "boutiques": {"marketplaces":{"au":"2026-12-25","nom":"BESTHERM","domaine":"46a3f9-2.myshopify.com","extrait_a":"2026-12-26T01:59:02.876Z"},"site":{"au":"2026-12-25","nom":"bestherm.fr","domaine":"besthermshop.myshopify.com","extrait_a":"2026-12-26T01:58:54.904Z"}},
+  "boutiques": {"marketplaces":{"au":"2026-12-25","nom":"BESTHERM","domaine":"46a3f9-2.myshopify.com","extrait_a":"2026-12-26T01:59:02.876Z"},"site":{"au":"2026-12-26","nom":"bestherm.fr","domaine":"besthermshop.myshopify.com","extrait_a":"2026-12-27T01:58:53.085Z"}},
   "mp": ["Amazon FR","Autre","Boulanger","Brico Bravo","Bricomarché","But","Castorama","Cdiscount","Darty","Leroy Merlin","ManoMano","Maxeda","Site Web","Technomat","Worten"],
   "pays": ["Allemagne","Autriche","Belgique","Bulgarie","Croatie","Espagne","France","Grèce","Hongrie","Irlande","Italie","Luxembourg","Malte","Monaco","Pays-Bas","Pologne","Portugal","Roumanie","Royaume-Uni","Suisse"],
   "produits": [
@@ -14170,6 +14170,9 @@
     ["2026-12-25",12,27,2,4,693.88,1],
     ["2026-12-25",12,64,6,1,116.58,1],
     ["2026-12-25",12,113,6,2,191.49,1],
-    ["2026-12-25",12,114,6,1,129.07,1]
+    ["2026-12-25",12,114,6,1,129.07,1],
+    ["2026-12-26",12,12,6,2,166.5,1],
+    ["2026-12-26",12,16,6,3,449.75,1],
+    ["2026-12-26",12,24,6,2,383.16,2]
   ]
 }
