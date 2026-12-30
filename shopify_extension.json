@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "extrait_le": "2026-12-29",
-  "extrait_a": "2026-12-29T01:58:51.091Z",
+  "extrait_le": "2026-12-30",
+  "extrait_a": "2026-12-30T08:45:28.257Z",
   "du": "2026-10-04",
   "au": "2026-12-25",
   "base": {"marketplaces":"ca_ht = (ventes nettes + taxes) / 1,2","site":"ca_ht = ventes brutes hors taxes"},
-  "boutiques": {"marketplaces":{"au":"2026-12-25","nom":"BESTHERM","domaine":"46a3f9-2.myshopify.com","extrait_a":"2026-12-26T01:59:02.876Z"},"site":{"au":"2026-12-28","nom":"bestherm.fr","domaine":"besthermshop.myshopify.com","extrait_a":"2026-12-29T01:58:51.010Z"}},
+  "boutiques": {"marketplaces":{"au":"2026-12-25","nom":"BESTHERM","domaine":"46a3f9-2.myshopify.com","extrait_a":"2026-12-26T01:59:02.876Z"},"site":{"au":"2026-12-29","nom":"bestherm.fr","domaine":"besthermshop.myshopify.com","extrait_a":"2026-12-30T08:45:28.233Z"}},
   "mp": ["Amazon FR","Autre","Boulanger","Brico Bravo","Bricomarché","But","Castorama","Cdiscount","Darty","Leroy Merlin","ManoMano","Maxeda","Site Web","Technomat","Worten"],
   "pays": ["Allemagne","Autriche","Belgique","Bulgarie","Croatie","Espagne","France","Grèce","Hongrie","Irlande","Italie","Luxembourg","Malte","Monaco","Pays-Bas","Pologne","Portugal","Roumanie","Royaume-Uni","Suisse"],
   "produits": [
@@ -14183,6 +14183,22 @@
     ["2026-12-28",12,24,6,4,766.32,4],
     ["2026-12-28",12,41,6,2,366.49,1],
     ["2026-12-28",12,82,6,6,699.5,1],
-    ["2026-12-28",12,83,6,1,141.58,1]
+    ["2026-12-28",12,83,6,1,141.58,1],
+    ["2026-12-29",12,14,6,2,233.17,1],
+    ["2026-12-29",12,18,2,1,66.03,1],
+    ["2026-12-29",12,18,6,2,133.16,2],
+    ["2026-12-29",12,19,6,1,66.58,1],
+    ["2026-12-29",12,20,6,1,158.24,1],
+    ["2026-12-29",12,23,6,4,666.31,4],
+    ["2026-12-29",12,24,2,1,189.99,1],
+    ["2026-12-29",12,24,6,1,191.58,1],
+    ["2026-12-29",12,45,6,1,58.24,1],
+    ["2026-12-29",12,47,5,1,123.88,1],
+    ["2026-12-29",12,48,5,2,313.88,1],
+    ["2026-12-29",12,49,5,1,190,1],
+    ["2026-12-29",12,64,5,1,115.62,1],
+    ["2026-12-29",12,64,6,1,116.57,1],
+    ["2026-12-29",12,122,6,4,766.33,1],
+    ["2026-12-29",12,124,6,2,499.82,1]
   ]
 }
