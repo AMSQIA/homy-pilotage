@@ -10,29 +10,29 @@ import { AlertTriangle, Search, Sparkles, Star } from "lucide-react";
 import CAT from "./data/ads/catalogue_ads.json";
 
 const INK = "#F5F1EA", MUTED = "#948C7E", FAINT = "#5E5850", LINE = "rgba(255,255,255,0.08)";
-const ORANGE = "#FF5A1F", AMBER = "#FFB020", GREEN = "#34D399", RED = "#F87171", YELLOW = "#FACC15";
+const VIOLET = "#A78BFA", ORANGE = "#FF5A1F", AMBER = "#FFB020", GREEN = "#34D399", RED = "#F87171", YELLOW = "#FACC15";
 const SEUIL_ROAS = 5, MIN_DEP = 50;
 
 const TX = {
   fr: {
     titre: "Catalogue par marketplace", sous: "Prix validés avec l'équipe, sélections en exclu, ventes et pub, référence par référence.",
     tous: "Toutes", exclu: "Exclu", signaux: "À traiter", promo: "En promo", rech: "Rechercher une référence", famille: "Toutes les familles",
-    k_promo: "Réf. en promo", k_exclu: "Sélections en exclu", k_ventes: "Ventes 30 jours", k_pub: "Pub campagne en cours",
+    k_promo: "Réf. en promo", k_exclu: "Sélections en exclu", k_ventes: "Ventes 30 jours", k_pub: "Pub du mois, à date",
     prix_op: "Prix OP", barre: "barré", regulier: "Prix régulier", pas_prix: "Pas de prix OP saisi", ventes: "Ventes 30 j", mois_prec: "mois précédent",
     pub: "Pub", depense: "dépense", roas: "ROAS", cumul: "cumul 2026", pub_aucune: "Aucune dépense", en_attente: "En attente",
-    s_exclu_sans_pub: "Exclu sans pub", s_rupture: "Pub sur stock 0", s_promo_rupture: "Promo sur stock 0", s_roas: `ROAS < ${SEUIL_ROAS} en promo`, s_hors_op: "Pub hors OP", s_plancher: "Sous le plancher",
+    s_exclu_sans_pub: "Exclu sans pub", s_rupture: "Pub sur stock 0", s_promo_rupture: "Promo sur stock 0", s_roas: `ROAS < ${SEUIL_ROAS} en promo`, s_hors_op: "Pub hors OP", s_plancher: "Sous le plancher", s_hors_fichier: "Pub hors fichier prix", b_1p: "1P revendeur", b_hors: "Hors fichier prix", f_1p: "1P", pas_prix_1p: "Prix fixé par Leroy Merlin (1P)",
     vide: "Aucune référence ne correspond.", stock: "stock", unites: "u.",
-    sources: (s) => `Prix : ${s.prix.fichier}. Ventes : Shopify au ${fr(s.ventes.au)}. Pub Leroy Merlin : rapports Sponsored Products au ${fr(s.pub["Leroy Merlin"].au)}${s.pub["Leroy Merlin"].campagne ? ` (campagne ${s.pub["Leroy Merlin"].campagne} depuis le ${s.pub["Leroy Merlin"].debut})` : ""}.`,
+    sources: (s) => `Prix : ${s.prix.fichier}. Pub 1P (Lucca, Lara, Odyssée, Vic) en lignes séparées, jamais additionnée au 3P. Ventes : Shopify au ${fr(s.ventes.au)}. Pub Leroy Merlin : rapports Sponsored Products au ${fr(s.pub["Leroy Merlin"].au)}${s.pub["Leroy Merlin"].campagne ? ` (montant principal : mois en cours ; « cumul 2026 » : année)` : ""}.`,
     attente: { "Amazon FR": "Pub par ASIN : en attente de l'accès API Amazon Ads.", Cdiscount: "Pub par produit : il faut un export produit des campagnes Octopia." },
-    regle: `Signaux : exclu sans pub (exclu sur ce canal, moins de 20 € de pub en cours) · pub sur stock 0 (stock du fichier Prix Promo OP) · ROAS < ${SEUIL_ROAS} en promo (au moins ${MIN_DEP} € dépensés) · pub hors OP (pub sans prix OP ce mois-ci) · sous le plancher.`,
+    regle: `Signaux : exclu sans pub (exclu sur ce canal, moins de 20 € de pub ce mois-ci) · pub sur stock 0 (stock du fichier Prix Promo OP) · ROAS < ${SEUIL_ROAS} en promo (au moins ${MIN_DEP} € dépensés) · pub hors OP (pub sans prix OP ce mois-ci) · sous le plancher.`,
   },
   en: {
     titre: "Catalogue by marketplace", sous: "Team-approved prices, exclusive selections, sales and ads, reference by reference.",
     tous: "All", exclu: "Exclusive", signaux: "To review", promo: "On promo", rech: "Search a reference", famille: "All families",
-    k_promo: "Refs on promo", k_exclu: "Exclusive selections", k_ventes: "Sales, last 30 days", k_pub: "Ads, current campaign",
+    k_promo: "Refs on promo", k_exclu: "Exclusive selections", k_ventes: "Sales, last 30 days", k_pub: "Ads, month to date",
     prix_op: "Promo price", barre: "was", regulier: "Regular price", pas_prix: "No promo price entered", ventes: "Sales 30 d", mois_prec: "previous month",
     pub: "Ads", depense: "spend", roas: "ROAS", cumul: "2026 to date", pub_aucune: "No spend", en_attente: "Pending",
-    s_exclu_sans_pub: "Exclusive, no ads", s_rupture: "Ads on stock-out", s_promo_rupture: "Promo on stock-out", s_roas: `ROAS < ${SEUIL_ROAS} on promo`, s_hors_op: "Ads outside promo", s_plancher: "Below floor",
+    s_exclu_sans_pub: "Exclusive, no ads", s_rupture: "Ads on stock-out", s_promo_rupture: "Promo on stock-out", s_roas: `ROAS < ${SEUIL_ROAS} on promo`, s_hors_op: "Ads outside promo", s_plancher: "Below floor", s_hors_fichier: "Ads, not in price file", b_1p: "1P retailer", b_hors: "Not in price file", f_1p: "1P", pas_prix_1p: "Price set by Leroy Merlin (1P)",
     vide: "No reference matches.", stock: "stock", unites: "u.",
     sources: (s) => `Prices: ${s.prix.fichier}. Sales: Shopify as of ${s.ventes.au}. Leroy Merlin ads: Sponsored Products reports as of ${s.pub["Leroy Merlin"].au}.`,
     attente: { "Amazon FR": "Ads by ASIN: waiting for Amazon Ads API access.", Cdiscount: "Ads by product: a product export of the Octopia campaigns is needed." },
@@ -70,6 +70,8 @@ export function signaux(ref, canal, mois) {
   const enPromo = px?.p != null && ref.regulier != null && px.p < ref.regulier - 0.001;
   const dep = pub?.cur_spend ?? 0, roas = dep > 0 ? (pub.cur_sales || 0) / dep : null;
   const aPubData = canal === "Leroy Merlin";
+  if (ref.pf === "1P") return s;
+  if (ref.hors_prix) return dep >= MIN_DEP ? ["s_hors_fichier"] : s;
   if (px?.ex && aPubData && dep < 20) s.push("s_exclu_sans_pub");
   if (ref.stock != null && ref.stock <= 0 && dep > 0) s.push("s_rupture");
   else if (ref.stock != null && ref.stock <= 0 && enPromo) s.push("s_promo_rupture");
@@ -97,17 +99,19 @@ export function CatalogueAds({ lang = "fr", canalInitial }) {
   const lignes = useMemo(() => {
     const n = q.trim().toUpperCase();
     return CAT.refs
+      .filter((r) => canal === "Leroy Merlin" || (!r.pf || r.pf === "3P") && !r.hors_prix)
       .map((r) => ({ r, px: r.prix?.[mois]?.[canal], v30: r.ventes?.[canal]?.["30j"] || [0, 0], vp: r.ventes?.[canal]?.[moisPrec] || [0, 0], pub: r.pub?.[canal], sig: signaux(r, canal, mois) }))
       .filter(({ r, px, sig }) =>
         (!famille || r.famille === famille) &&
         (!n || r.sku.toUpperCase().includes(n) || r.nom.toUpperCase().includes(n) || r.produit.toUpperCase().includes(n)) &&
-        (filtre === "tous" || (filtre === "exclu" && px?.ex) || (filtre === "signaux" && sig.length) || (filtre === "promo" && px?.p != null && px.p < (r.regulier ?? Infinity) - 0.001)))
+        (filtre === "tous" || (filtre === "1p" && r.pf === "1P") || (filtre === "exclu" && px?.ex) || (filtre === "signaux" && sig.length) || (filtre === "promo" && px?.p != null && px.p < (r.regulier ?? Infinity) - 0.001)))
       .sort((a, b) => b.sig.length - a.sig.length || (b.px?.ex ? 1 : 0) - (a.px?.ex ? 1 : 0) || b.v30[1] - a.v30[1]);
   }, [canal, mois, filtre, famille, q, moisPrec]);
 
   const k = useMemo(() => {
     let promo = 0, exclu = 0, ca = 0, sig = 0, dep = 0, cad = 0;
     for (const r of CAT.refs) {
+      if (canal !== "Leroy Merlin" && (r.pf === "1P" || r.hors_prix)) continue;
       const px = r.prix?.[mois]?.[canal];
       if (px?.p != null && px.p < (r.regulier ?? Infinity) - 0.001) promo++;
       if (px?.ex) exclu++;
@@ -124,7 +128,7 @@ export function CatalogueAds({ lang = "fr", canalInitial }) {
       <div className="text-[12px] mb-3" style={{ color: MUTED }}>{t.sous}</div>
 
       <div className="flex flex-wrap gap-1.5 mb-2" role="group" aria-label="Marketplace">
-        {canaux.map((c) => <Chip key={c} actif={c === canal} onClick={() => setCanal(c)} data-canal={c}>{c}</Chip>)}
+        {canaux.map((c) => <Chip key={c} actif={c === canal} onClick={() => { setCanal(c); if (filtre === "1p") setFiltre("tous"); }} data-canal={c}>{c}</Chip>)}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 mb-3" role="group" aria-label={lang === "en" ? "Month" : "Mois"}>
         {CAT.mois.map((m) => <Chip key={m} actif={m === mois} onClick={() => setMois(m)} couleur={INK}>{nomMois(m, lang)}</Chip>)}
@@ -151,6 +155,7 @@ export function CatalogueAds({ lang = "fr", canalInitial }) {
         <Chip actif={filtre === "signaux"} onClick={() => setFiltre("signaux")} couleur={RED}>{t.signaux} · {k.sig}</Chip>
         <Chip actif={filtre === "exclu"} onClick={() => setFiltre("exclu")} couleur={YELLOW}>{t.exclu} · {k.exclu}</Chip>
         <Chip actif={filtre === "promo"} onClick={() => setFiltre("promo")} couleur={GREEN}>{t.promo} · {k.promo}</Chip>
+        {aPub && <Chip actif={filtre === "1p"} onClick={() => setFiltre("1p")} couleur={VIOLET}>{t.f_1p} · {CAT.refs.filter((r) => r.pf === "1P").length}</Chip>}
       </div>
       <div className="flex flex-wrap gap-2 mb-3">
         <label className="flex items-center gap-1.5 flex-1 min-w-[180px] rounded-lg px-2.5 py-1.5" style={{ background: "rgba(255,255,255,0.04)", border: `1px solid ${LINE}` }}>
@@ -180,8 +185,10 @@ export function CatalogueAds({ lang = "fr", canalInitial }) {
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="text-[12.5px] font-semibold truncate">{r.nom}</span>
                   {px?.ex && <Badge couleur={YELLOW} icone={Star}>{t.exclu}</Badge>}
+                  {r.pf === "1P" && <Badge couleur={VIOLET}>{t.b_1p}</Badge>}
+                  {r.hors_prix && <Badge couleur={MUTED}>{t.b_hors}</Badge>}
                 </div>
-                <div className="text-[10.5px] truncate" style={{ color: FAINT }}>{r.sku}{r.famille ? ` · ${r.famille}` : ""}{r.stock != null ? ` · ${t.stock} ${r.stock.toLocaleString("fr-FR")}` : ""}</div>
+                <div className="text-[10.5px] truncate" style={{ color: FAINT }} title={r.titre || undefined}>{r.titre ? r.titre : r.sku}{r.famille ? ` · ${r.famille}` : ""}{r.stock != null ? ` · ${t.stock} ${r.stock.toLocaleString("fr-FR")}` : ""}</div>
               </div>
               <div className="text-[12px]">
                 {px?.p != null ? (
@@ -190,11 +197,13 @@ export function CatalogueAds({ lang = "fr", canalInitial }) {
                     {px.b != null && px.b !== px.p && <span className="ml-1.5 line-through tabular-nums text-[11px]" style={{ color: FAINT }}>{eur(px.b, 2)}</span>}
                     {px.r != null && px.r < 0 && <span className="ml-1.5 text-[11px] tabular-nums whitespace-nowrap" style={{ color: GREEN }}>{Math.round(px.r * 100)} %</span>}
                   </>
-                ) : <span className="text-[11px]" style={{ color: FAINT }}>{px?.ex ? t.exclu : t.pas_prix} · {eur(r.regulier, 2)}</span>}
+                ) : r.pf === "1P" ? <span className="text-[11px]" style={{ color: FAINT }}>{t.pas_prix_1p}</span>
+                  : r.hors_prix ? <span className="text-[11px]" style={{ color: FAINT }}>–</span>
+                  : <span className="text-[11px]" style={{ color: FAINT }}>{px?.ex ? t.exclu : t.pas_prix} · {eur(r.regulier, 2)}</span>}
               </div>
               <div className="text-[12px] tabular-nums">
-                <span className="font-semibold">{v30[0]} {t.unites}</span> <span style={{ color: MUTED }}>· {eurk(v30[1])}</span>
-                <div className="text-[10.5px]" style={{ color: FAINT }}>{r.meme_que ? `= ${r.meme_que}` : `${nomMois(moisPrec, lang)} : ${vp[0]} ${t.unites}`}</div>
+                {r.pf === "1P" || r.hors_prix ? <span style={{ color: FAINT }}>–</span> : <><span className="font-semibold">{v30[0]} {t.unites}</span> <span style={{ color: MUTED }}>· {eurk(v30[1])}</span></>}
+                <div className="text-[10.5px]" style={{ color: FAINT }}>{r.meme_que ? `= ${r.meme_que}` : r.pf === "1P" ? (lang === "en" ? "sold by Leroy Merlin" : "vendu par Leroy Merlin") : `${nomMois(moisPrec, lang)} : ${vp[0]} ${t.unites}`}</div>
               </div>
               <div className="text-[12px] tabular-nums">
                 {!aPub ? <span className="text-[11px]" style={{ color: AMBER }}>{t.en_attente}</span>

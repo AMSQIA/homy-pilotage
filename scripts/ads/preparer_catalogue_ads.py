@@ -182,7 +182,18 @@ def main():
     modeles = sorted({k[0] for k in par_cle if k[0]}, key=len, reverse=True)
     rattaches, non_rattaches = 0, []
     pub = defaultdict(lambda: {"spend": 0.0, "sales": 0.0, "clicks": 0, "conv": 0, "cur_spend": 0.0, "cur_sales": 0.0})
+    refs_1p, hors_prix = [], []
     for p in lm["produits"]:
+        if p["pf"] == "1P":  # gammes revendeur (Lucca, Lara, Odyssée, Vic) : lignes à part, jamais mêlées au 3P
+            t = p["produit"].upper().replace("É", "E")
+            w = re.search(r"(\d{3,4})\s*W", t)
+            var = next((x for x in ("VERTICAL", "PLINTHE", "HORIZONTAL") if x in t), "")
+            nom = " ".join(x for x in ((p.get("gamme") or "").upper(), w and w.group(1) + "W", var.lower()) if x)
+            refs_1p.append({"sku": f"LM-{p['id']}", "nom": nom, "famille": "Leroy Merlin 1P", "pf": "1P", "regulier": None,
+                            "plancher": None, "stock": None, "produit": nom, "titre": p["produit"], "ventes": {},
+                            "pub": {"Leroy Merlin": {"spend": round(p["spend"], 2), "sales": round(p["sales"], 2), "clicks": p["clicks"], "conv": p["conv"],
+                                                     "cur_spend": round(p.get("nov_spend", 0.0), 2), "cur_sales": round(p.get("nov_sales", 0.0), 2)}}})
+            continue
         k = cle_lm(p["produit"], p.get("gamme"), modeles)
         cibles = par_cle.get(k) or []
         if not cibles:  # puissance absente d'un côté (CALISTA, FIFTY, déshumidificateurs) : modèle + couleur, si unique
@@ -192,6 +203,7 @@ def main():
                 cibles = cand
         if not cibles:
             non_rattaches.append(p["produit"][:80])
+            hors_prix.append(p)
             continue
         rattaches += 1
         prod = cibles[0]["produit"]
@@ -214,6 +226,20 @@ def main():
         if not r["prix"]:
             del r["prix"]
 
+    # produits 3P en pub chez Leroy Merlin mais absents du fichier prix : lignes « hors fichier prix »
+    refs_hors = []
+    for p in hors_prix:
+        g = (p.get("gamme") or "").upper()
+        t = p["produit"].upper()
+        if g in ("AIR", "") or len(g) > 15:
+            m = re.search(r"-\s*([A-Z]{3,})", t) or re.search(r"\b(?:BESTHERM|THOMSON|HOM'Y)\s+([A-Z]{3,})", t)
+            g = m.group(1) if m else ""
+        w = sorted(set(re.findall(r"(\d{3,4})\s*(?:\+|W)", t)), key=int)
+        nom = " ".join(x for x in (g, "+".join(w) + "W" if w else "", "noir" if " NOIR" in t else "") if x) if g else p["produit"][:48]
+        refs_hors.append({"sku": f"LM-{p['id']}", "nom": nom, "famille": "Hors fichier prix", "pf": "3P", "hors_prix": True, "regulier": None,
+                          "plancher": None, "stock": None, "produit": nom, "titre": p["produit"], "ventes": {},
+                          "pub": {"Leroy Merlin": {"spend": round(p["spend"], 2), "sales": round(p["sales"], 2), "clicks": p["clicks"], "conv": p["conv"],
+                                                   "cur_spend": round(p.get("nov_spend", 0.0), 2), "cur_sales": round(p.get("nov_sales", 0.0), 2)}}})
     campagne = next((b for b in lm.get("budgets", []) if b.get("statut") == "En cours"), None)
     sortie = {
         "schema": 1,
@@ -225,17 +251,17 @@ def main():
             "ventes": {"au": au_ventes, "depuis_30j": d30, "note": "Shopify (flux Shopping Feed), CA HT"},
             "pub": {
                 "Leroy Merlin": {"au": lm["donnees_au"], "campagne": campagne and campagne["campagne"], "debut": campagne and campagne["debut"],
-                                  "note": "Rapports Sponsored Products Leroy Merlin (cumul 2026 et campagne en cours)"},
+                                  "note": "Rapports Sponsored Products Leroy Merlin : 3P rattaché aux références du fichier prix, 1P (revendeur) en lignes séparées"},
                 "Amazon FR": {"au": None, "note": "En attente de l'accès API Amazon Ads"},
                 "Cdiscount": {"au": None, "note": "Pas de donnée pub par produit : export Octopia nécessaire"},
             },
         },
-        "refs": refs,
+        "refs": refs + sorted(refs_hors, key=lambda r: -r["pub"]["Leroy Merlin"]["spend"]) + sorted(refs_1p, key=lambda r: -r["pub"]["Leroy Merlin"]["spend"]),
         "controle": {"produits_pub_lm": len(lm["produits"]), "rattaches": rattaches, "non_rattaches": non_rattaches},
     }
     with open(SORTIE, "w", encoding="utf8") as fh:
         json.dump(sortie, fh, ensure_ascii=False, separators=(",", ":"))
-    print(f"{len(refs)} références, mois {mois_ok}, pub LM rattachée {rattaches}/{len(lm['produits'])}")
+    print(f"{len(refs)} références + {len(refs_1p)} lignes 1P, mois {mois_ok}, pub LM rattachée {rattaches}/{len(lm['produits'])}")
     print("Non rattachés :", *non_rattaches[:40], sep="\n  ")
     sans = [r["sku"] + " " + r["produit"] for r in refs if not r["ventes"]]
     print(f"Références sans vente Shopify ({len(sans)}) :", ", ".join(sans[:60]))

@@ -107,7 +107,8 @@ def main():
     mois_partiel = max(r["fin"] for r in R).strftime("%Y-%m")
 
     # ---- produits
-    prod = {p["id"]: dict(p, nov_spend=0.0, nov_sales=0.0) for p in B["produits"]}
+    meme_mois = B.get("mois_partiel") == mois_partiel  # « mois en cours » : on garde les semaines déjà comptées du même mois
+    prod = {p["id"]: dict(p, nov_spend=p.get("nov_spend", 0.0) if meme_mois else 0.0, nov_sales=p.get("nov_sales", 0.0) if meme_mois else 0.0) for p in B["produits"]}
     pm = {(x["id"], x["mois"]): {"spend": x["spend"], "sales": x["sales"]} for x in B["produits_mois"]}
     cat = {(c["mois"], c["categorie"]): {k: c.get(k) or 0.0 for k in ("spend", "sales", "clicks", "conv")} for c in B["categories"]}
     kw = {k["mot_cle"]: {c: k.get(c) or 0.0 for c in ("spend", "sales", "clicks", "conv")} for k in B["mots_cles"]}
