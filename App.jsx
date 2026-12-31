@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { FinanceTab, unlockFinance, storeFinanceKey, getFinanceKey, clearFinanceKey, loadFinancePayload } from "./Finance.jsx";
 import { toneMargin } from "./FinanceViz.jsx"; // onglet « Analyse financière », visible seulement après connexion avec le code dédié (données chiffrées)
-import { AdsDetailMarketplace, aDetailAds } from "./AdsMarketplace.jsx"; // Campagnes Ads › détail par marketplace (mois, produits, mots-clés, jour par jour) — données data/ads/*.json
+import { AdsDetailMarketplace, aDetailAds } from "./AdsMarketplace.jsx";
+import { CatalogueAds } from "./CatalogueAds.jsx"; // Campagnes Ads › catalogue par marketplace : prix OP équipe, exclus, ventes, pub par référence — data/ads/catalogue_ads.json // Campagnes Ads › détail par marketplace (mois, produits, mots-clés, jour par jour) — données data/ads/*.json
 import { etendre } from "./extension.js"; // prolongement du tableau de bord par les ventes Shopify (voir « PROLONGEMENT SHOPIFY »)
 import SHOPIFY_EXT from "./shopify_extension.json"; // ventes des deux boutiques Shopify après la dernière ligne ODP (actualisé chaque matin)
 import STOCK from "./data/stock.json"; // inventaire mensuel (quantités par lieu, sans valeur) — couverture de stock
@@ -7596,6 +7597,14 @@ function DashboardApp({ onLogout }) {
                 );
               })}
             </div>
+
+            <ZoneLabel>{lang === "en" ? "Catalogue" : lang === "es" ? "Catálogo" : lang === "zh" ? "商品目录" : "Catalogue"}</ZoneLabel>
+            <div className="mb-2">
+              <SectionHeader hint={lang === "en" ? "Every reference of the Prix Promo OP file, by marketplace: promo price approved with the team, exclusive selections (yellow cells), Shopify sales and product-level ads." : "Toutes les références du fichier Prix Promo OP, par marketplace : prix OP validé avec l'équipe, sélections en exclu (cellules jaunes), ventes Shopify et pub par produit."}>{lang === "en" ? "Catalogue × prices × ads" : "Catalogue × prix × pub"}</SectionHeader>
+            </div>
+            <GlassCard className="p-4 mb-5">
+              <CatalogueAds lang={lang} canalInitial={globalMp} />
+            </GlassCard>
 
             <ZoneLabel>{t.zone_classement}</ZoneLabel>
             <div>
